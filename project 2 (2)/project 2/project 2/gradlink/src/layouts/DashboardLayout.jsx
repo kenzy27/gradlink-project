@@ -62,7 +62,7 @@ export default function DashboardLayout() {
 
                 {/* User Info */}
                 {!collapsed && state.user && (
-                    <NavLink to="/dashboard/settings" className="sidebar-user" style={{ textDecoration: 'none', color: 'inherit' }}>
+                    <NavLink to="/dashboard/profile" className="sidebar-user" style={{ textDecoration: 'none', color: 'inherit' }}>
                         <div className="avatar">{state.user.name?.charAt(0)?.toUpperCase() || '?'}</div>
                         <div className="sidebar-user-info">
                             <span className="sidebar-user-name">{state.user.name}</span>

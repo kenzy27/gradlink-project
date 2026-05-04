@@ -48,7 +48,7 @@ export default function RecruiterLayout() {
                 </div>
 
                 {!collapsed && state.user && (
-                    <div className="sidebar-user">
+                    <NavLink to="/recruiter/profile" className="sidebar-user" style={{ textDecoration: 'none', color: 'inherit' }}>
                         <div className="avatar recruiter-avatar">
                             {state.user.name?.charAt(0)?.toUpperCase() || '?'}
                         </div>
@@ -58,7 +58,7 @@ export default function RecruiterLayout() {
                                 <Building2 size={12} /> Recruiter
                             </span>
                         </div>
-                    </div>
+                    </NavLink>
                 )}
 
                 {!collapsed && state.user?.companyName && (

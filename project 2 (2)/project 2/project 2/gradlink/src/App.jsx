@@ -134,6 +134,7 @@ export default function App() {
           }
         >
           <Route index element={<DashboardPage />} />
+          <Route path="profile" element={<SettingsPage />} />
           <Route path="cv-analysis" element={<CVAnalysisPage />} />
           <Route path="skill-gaps" element={<SkillGapsPage />} />
           <Route path="roadmap" element={<SkillRoadmapPage />} />
@@ -157,6 +158,7 @@ export default function App() {
           }
         >
           <Route index element={<RecruiterDashboardPage />} />
+          <Route path="profile" element={<RecruiterSettingsPage />} />
           <Route path="post-job" element={<PostJobPage />} />
           <Route path="my-jobs" element={<MyJobsPage />} />
           <Route path="my-jobs/:jobId/edit" element={<PostJobPage />} />

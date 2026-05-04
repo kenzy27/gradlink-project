@@ -1,7 +1,8 @@
 import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { FileDown, Eye, Palette, CheckCircle, Loader, FileText, Briefcase, GraduationCap, Code, Mail, Phone, MapPin } from 'lucide-react';
-import html2pdf from 'html2pdf.js';
+import html2canvas from 'html2canvas';
+import { jsPDF } from 'jspdf';
 import { useApp } from '../../context/AppContext.jsx';
 import './DashboardPages.css';
 
@@ -139,7 +140,7 @@ export default function CVExportPage() {
     const cvData = state.enhancedCV || null;
     const userName = state.user?.name || 'Your Name';
 
-    const handleExportPDF = () => {
+    const handleExportPDF = async () => {
         if (!cvData) {
             addToast('Please enhance your CV first', 'error');
             return;
@@ -153,25 +154,54 @@ export default function CVExportPage() {
 
         setIsExporting(true);
         const exportNode = previewRef.current.cloneNode(true);
+        const mountNode = document.createElement('div');
+        mountNode.style.position = 'fixed';
+        mountNode.style.left = '-10000px';
+        mountNode.style.top = '0';
+        mountNode.style.width = '794px';
+        mountNode.style.background = '#ffffff';
+        mountNode.style.padding = '24px';
+        mountNode.style.boxSizing = 'border-box';
+        exportNode.style.width = '100%';
         exportNode.style.background = '#ffffff';
-        exportNode.style.padding = '24px';
-        exportNode.style.width = '794px';
-        exportNode.style.boxSizing = 'border-box';
+        mountNode.appendChild(exportNode);
+        document.body.appendChild(mountNode);
 
-        html2pdf()
-            .set({
-                margin: [8, 8, 8, 8],
-                filename: `${filename}.pdf`,
-                image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
-            })
-            .from(exportNode)
-            .save()
-            .then(() => addToast('PDF downloaded successfully!', 'success'))
-            .catch(() => addToast('Failed to generate PDF', 'error'))
-            .finally(() => setIsExporting(false));
+        try {
+            const canvas = await html2canvas(exportNode, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+            });
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pageWidth = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
+            const margin = 8;
+            const imgWidth = pageWidth - margin * 2;
+            const imgHeight = (canvas.height * imgWidth) / canvas.width;
+            const imgData = canvas.toDataURL('image/png');
+
+            let heightLeft = imgHeight;
+            let position = margin;
+
+            pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+            heightLeft -= pageHeight - margin * 2;
+
+            while (heightLeft > 0) {
+                position = heightLeft - imgHeight + margin;
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight - margin * 2;
+            }
+
+            pdf.save(`${filename}.pdf`);
+            addToast('PDF downloaded successfully!', 'success');
+        } catch {
+            addToast('Failed to generate PDF', 'error');
+        } finally {
+            document.body.removeChild(mountNode);
+            setIsExporting(false);
+        }
     };
 
     if (!state.cvAnalysis) {

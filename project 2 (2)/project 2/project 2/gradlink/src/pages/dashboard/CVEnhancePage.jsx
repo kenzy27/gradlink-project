@@ -15,7 +15,8 @@ import {
     Layout,
     RefreshCw
 } from 'lucide-react';
-import html2pdf from 'html2pdf.js';
+import html2canvas from 'html2canvas';
+import { jsPDF } from 'jspdf';
 import { useApp } from '../../context/AppContext.jsx';
 import CVWalkthrough from '../../components/CVWalkthrough.jsx';
 import './DashboardPages.css';
@@ -93,31 +94,60 @@ export default function CVEnhancePage() {
         setIsEnhancing(false);
     };
 
-    const handleDownload = () => {
+    const handleDownload = async () => {
         if (!state.enhancedCV) return;
         
         const previewElement = document.getElementById('cv-export-preview');
         if (!previewElement) return;
         const filename = `${(state.enhancedCV?.name || state.user?.name || 'Enhanced_CV').replace(/\s+/g, '_')}`;
         const exportNode = previewElement.cloneNode(true);
+        const mountNode = document.createElement('div');
+        mountNode.style.position = 'fixed';
+        mountNode.style.left = '-10000px';
+        mountNode.style.top = '0';
+        mountNode.style.width = '794px';
+        mountNode.style.background = '#ffffff';
+        mountNode.style.padding = '24px';
+        mountNode.style.boxSizing = 'border-box';
+        exportNode.style.width = '100%';
         exportNode.style.background = '#ffffff';
-        exportNode.style.padding = '24px';
-        exportNode.style.width = '794px';
-        exportNode.style.boxSizing = 'border-box';
+        mountNode.appendChild(exportNode);
+        document.body.appendChild(mountNode);
 
-        html2pdf()
-            .set({
-                margin: [8, 8, 8, 8],
-                filename: `${filename}.pdf`,
-                image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
-            })
-            .from(exportNode)
-            .save()
-            .then(() => addToast('PDF downloaded successfully!', 'success'))
-            .catch(() => addToast('Failed to generate PDF', 'error'));
+        try {
+            const canvas = await html2canvas(exportNode, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+            });
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pageWidth = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
+            const margin = 8;
+            const imgWidth = pageWidth - margin * 2;
+            const imgHeight = (canvas.height * imgWidth) / canvas.width;
+            const imgData = canvas.toDataURL('image/png');
+
+            let heightLeft = imgHeight;
+            let position = margin;
+
+            pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+            heightLeft -= pageHeight - margin * 2;
+
+            while (heightLeft > 0) {
+                position = heightLeft - imgHeight + margin;
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight - margin * 2;
+            }
+
+            pdf.save(`${filename}.pdf`);
+            addToast('PDF downloaded successfully!', 'success');
+        } catch {
+            addToast('Failed to generate PDF', 'error');
+        } finally {
+            document.body.removeChild(mountNode);
+        }
     };
 
     const renderATSScore = (score) => {
